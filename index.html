@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kalkulator Złota 585</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #f4f4f9;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        padding: 40px 20px;
+      }
+      .card {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        max-width: 400px;
+        width: 100%;
+      }
+      h1 {
+        font-size: 22px;
+        color: #333;
+        margin-top: 0;
+      }
+      .price-box {
+        background: #fff8e1;
+        border-left: 4px solid #ffb300;
+        padding: 15px;
+        margin: 20px 0;
+        border-radius: 4px;
+      }
+      .big-price {
+        font-size: 28px;
+        font-weight: bold;
+        color: #d97706;
+      }
+      input {
+        width: 100%;
+        padding: 10px;
+        margin-top: 8px;
+        box-sizing: border-box;
+        font-size: 16px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+      }
+      .details {
+        font-size: 13px;
+        color: #666;
+        margin-top: 20px;
+        border-top: 1px solid #eee;
+        padding-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="kurs_dolara">
+      <h3>Kurs dolara:</h3>
+      <span id="usd_value"></span>
+    </div>
+    <iframe
+      src="https://pl.widgets.investing.com/live-currency-cross-rates?theme=darkTheme&cols=bid,ask,last,change,time&pairs=1,46,40,48358,1050122,68"
+      width="100%"
+      height="600"
+      frameborder="0"
+      allowtransparency="true"
+      marginwidth="0"
+      marginheight="0"
+    ></iframe>
+    <div
+      class="poweredBy"
+      style="font-family: Arial, Helvetica, sans-serif"
+    ></div>
+    <!-- Kitco Widget BEGIN -->
+    <div
+      class="widget-wrapper"
+      style="
+        margin: 50px auto 0 auto;
+        width: 100%;
+        display: flex;
+        justify-content: center;
+      "
+    >
+      <div
+        id="widget_compact_price"
+        style="margin-bottom: 60px; width: 100%"
+      ></div>
+    </div>
+    <script src="https://storage.googleapis.com/kitco-widgets-storage/widgetCompactPrice.bundle.js"></script>
+    <script>
+      document.addEventListener("DOMContentLoaded", function () {
+        if (typeof window.createCompactPriceWidget === "function") {
+          const config = {
+            widgetId: "widget_compact_price",
+            width: "300",
+            isTransparent: false,
+            colorTheme: "light",
+            defaultMetal: "AU",
+          };
+          window.createCompactPriceWidget("widget_compact_price", config);
+        } else {
+          console.error("window.createCompactPriceWidget is not a function");
+        }
+      });
+    </script>
+    <!-- Kitco Widget END -->
+    <div class="card">
+      <h1>Kurs złota 585 (PLN)</h1>
+
+      <div class="price-box">
+        <div>Cena za 1 gram (585):</div>
+        <div class="big-price" id="price-1g">Ładowanie...</div>
+      </div>
+
+      <div class="details" id="details">Pobieranie danych rynkowych...</div>
+    </div>
+    <script>
+      let dolar_value = "";
+      const pair = document.getElementsByClassName(
+        "hiddenOne.js-col-bid.pid-40-bid",
+      );
+      console.log(pair.innerText);
+    </script>
+    <script>
+      let pricePerGram585 = 0;
+
+      async function fetchPrices() {
+        try {
+          // 1. Prawidłowy adres z subdomeną "api." dla NBP
+          const nbpUrl =
+            "https://" +
+            "api.nbp.pl" +
+            "/api/exchangerates/rates/a/usd/?format=json";
+          const nbpRes = await fetch(nbpUrl);
+          const nbpData = await nbpRes.json();
+          console.log("NBP data:", nbpData);
+          const usdPln = nbpData.rates[0].mid;
+
+          // 2. Prawidłowy adres z subdomeną "api." dla Gold-API
+          const goldUrl = "https://api.gold-api.com/price/XAU/USD";
+          const goldRes = await fetch(goldUrl);
+          const goldData = await goldRes.json();
+          console.log("Gold price:", goldData);
+          const xauUsd = goldData.price;
+          //Currency API
+          const USDapi =
+            "https://currencyapi.net/api/v2/rates?base=USD&output=json&key=7bba0244e714c17055c8d27f9f42b669255f";
+          const USDprice = await fetch(USDapi);
+          const USDdata = await USDprice.json();
+          console.log("USD Price:", typeof USDdata.rates.PLN);
+
+          // 3. Obliczenia: (Uncja w USD * USD/PLN / 31.1035g) * 0.585
+          // const pureGoldGramPln = (xauUsd * usdPln) / 31.1035;
+          const pureGoldGramPln = (xauUsd * USDdata.rates.PLN) / 31.1035;
+          pricePerGram585 = pureGoldGramPln * 0.585;
+
+          // Wyświetlenie wyników
+          document.getElementById("price-1g").innerText =
+            pricePerGram585.toFixed(2) + " zł";
+          document.getElementById("details").innerText =
+            `Uncja: ${xauUsd.toFixed(2)} USD | Dolar NBP: ${usdPln.toFixed(4)} zł`;
+          calculateTotal();
+        } catch (error) {
+          console.error("Szczegóły błędu:", error);
+          document.getElementById("price-1g").innerText = "Błąd pobierania";
+        }
+      }
+
+      function calculateTotal() {
+        const grams = parseFloat(document.getElementById("grams").value) || 0;
+        const total = grams * pricePerGram585;
+        document.getElementById("total-price").innerText =
+          total.toFixed(2) + " zł";
+      }
+
+      document
+        .getElementById("grams")
+        .addEventListener("input", calculateTotal);
+      fetchPrices();
+      setInterval(fetchPrices, 60000);
+    </script>
+  </body>
+</html>
