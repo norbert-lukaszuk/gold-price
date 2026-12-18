@@ -12,11 +12,12 @@
         justify-content: center;
         align-items: center;
         flex-direction: column;
-        padding: 40px 20px;
+        padding: 40px 25px;
       }
       .card {
         background: white;
         padding: 30px;
+        margin: 10px 0;
         border-radius: 12px;
         box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
         max-width: 400px;
@@ -58,9 +59,15 @@
     </style>
   </head>
   <body>
-    <div class="kurs_dolara">
-      <h3>Kurs dolara:</h3>
-      <span id="usd_value"></span>
+    <div class="card">
+      <h1>Kurs złota 585 (PLN)</h1>
+
+      <div class="price-box">
+        <div>Cena za 1 gram (585):</div>
+        <div class="big-price" id="price-1g">Ładowanie...</div>
+      </div>
+
+      <div class="details" id="details">Pobieranie danych rynkowych...</div>
     </div>
     <iframe
       src="https://pl.widgets.investing.com/live-currency-cross-rates?theme=darkTheme&cols=bid,ask,last,change,time&pairs=1,46,40,48358,1050122,68"
@@ -108,22 +115,12 @@
       });
     </script>
     <!-- Kitco Widget END -->
-    <div class="card">
-      <h1>Kurs złota 585 (PLN)</h1>
 
-      <div class="price-box">
-        <div>Cena za 1 gram (585):</div>
-        <div class="big-price" id="price-1g">Ładowanie...</div>
-      </div>
-
-      <div class="details" id="details">Pobieranie danych rynkowych...</div>
-    </div>
     <script>
       let dolar_value = "";
       const pair = document.getElementsByClassName(
         "hiddenOne.js-col-bid.pid-40-bid",
       );
-      console.log(pair.innerText);
     </script>
     <script>
       let pricePerGram585 = 0;
@@ -137,21 +134,19 @@
             "/api/exchangerates/rates/a/usd/?format=json";
           const nbpRes = await fetch(nbpUrl);
           const nbpData = await nbpRes.json();
-          console.log("NBP data:", nbpData);
+
           const usdPln = nbpData.rates[0].mid;
 
           // 2. Prawidłowy adres z subdomeną "api." dla Gold-API
           const goldUrl = "https://api.gold-api.com/price/XAU/USD";
           const goldRes = await fetch(goldUrl);
           const goldData = await goldRes.json();
-          console.log("Gold price:", goldData);
+
           const xauUsd = goldData.price;
           //Currency API
-          const USDapi =
-            "https://currencyapi.net/api/v2/rates?base=USD&output=json&key=7bba0244e714c17055c8d27f9f42b669255f";
+          const USDapi = "https://curr.norbert-lukaszuk.workers.dev/";
           const USDprice = await fetch(USDapi);
           const USDdata = await USDprice.json();
-          console.log("USD Price:", typeof USDdata.rates.PLN);
 
           // 3. Obliczenia: (Uncja w USD * USD/PLN / 31.1035g) * 0.585
           // const pureGoldGramPln = (xauUsd * usdPln) / 31.1035;
@@ -162,7 +157,7 @@
           document.getElementById("price-1g").innerText =
             pricePerGram585.toFixed(2) + " zł";
           document.getElementById("details").innerText =
-            `Uncja: ${xauUsd.toFixed(2)} USD | Dolar NBP: ${usdPln.toFixed(4)} zł`;
+            `Uncja: ${xauUsd.toFixed(2)} USD | Dolar: ${usdPln.toFixed(4)} zł`;
           calculateTotal();
         } catch (error) {
           console.error("Szczegóły błędu:", error);
@@ -171,17 +166,16 @@
       }
 
       function calculateTotal() {
-        const grams = parseFloat(document.getElementById("grams").value) || 0;
-        const total = grams * pricePerGram585;
-        document.getElementById("total-price").innerText =
+        // const grams = parseFloat(document.getElementById("grams").value) || 0;
+        const total = pricePerGram585;
+
+        document.getElementById("price-1g").innerText =
           total.toFixed(2) + " zł";
       }
 
-      document
-        .getElementById("grams")
-        .addEventListener("input", calculateTotal);
       fetchPrices();
       setInterval(fetchPrices, 60000);
+      fetchPrices();
     </script>
   </body>
 </html>
